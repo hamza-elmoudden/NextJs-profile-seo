@@ -6,16 +6,14 @@ import { SITE_URL } from "@/lib/seo";
 // generates the sitemap XML by hand so project/post images also carry
 // <image:title> and <image:caption> (populated from the Sanity image `alt`),
 // which is what Google reads in place of an alt attribute in image sitemaps.
-// Note: route handlers do NOT honor `export const revalidate`, so ISR is set
-// on the Sanity fetches themselves (same pattern as the old sitemap.ts).
-// Tags match the future /api/revalidate route (revalidateTag("posts") etc.).
-const SITEMAP_REVALIDATE = 3600;
+//
+// Rendered on every request (no ISR) so a newly published post/project shows
+// up immediately without a Sanity webhook. Previously the route was
+// prerendered at build and served stale-while-revalidate, so new content
+// could be missing. The client uses the Sanity CDN, so this stays cheap.
+export const dynamic = "force-dynamic";
 
-const FETCH_OPTIONS = (tag: string) =>
-  ({
-    cache: "force-cache" as const,
-    next: { revalidate: SITEMAP_REVALIDATE, tags: [tag] as string[] },
-  }) as const;
+const FETCH_OPTIONS = { cache: "no-store" as const };
 
 const GET_SITEMAP_POSTS = `
   *[_type == "post" && defined(slug.current) && defined(publishedAt)] | order(publishedAt desc) {
@@ -149,28 +147,27 @@ export async function GET() {
   const baseUrl = SITE_URL;
 
   const [posts, categories, projects, services] = await Promise.all([
-    sanityClient.fetch<SitemapPost[]>(GET_SITEMAP_POSTS, {}, FETCH_OPTIONS("posts")),
+    sanityClient.fetch<SitemapPost[]>(GET_SITEMAP_POSTS, {}, FETCH_OPTIONS),
     sanityClient.fetch<SitemapCategory[]>(
       GET_SITEMAP_CATEGORIES,
       {},
-      FETCH_OPTIONS("posts"),
+      FETCH_OPTIONS,
     ),
     sanityClient.fetch<SitemapProject[]>(
       GET_SITEMAP_PROJECTS,
       {},
-      FETCH_OPTIONS("projects"),
+      FETCH_OPTIONS,
     ),
     sanityClient.fetch<SitemapService[]>(
       GET_SITEMAP_SERVICES,
       {},
-      FETCH_OPTIONS("services"),
+      FETCH_OPTIONS,
     ),
   ]);
 
   // /blog, /projects, /services, /about, /contact all have real index pages.
-  // No lastModified for static pages: the sitemap is ISR-cached, so a
-  // new Date() here would only reflect generation time and make pages look
-  // "modified" on every revalidation.
+  // No lastModified for static pages: a new Date() here would only reflect
+  // request time and make pages look "modified" on every crawl.
   const urls: SitemapUrl[] = [
     { loc: baseUrl, changeFrequency: "weekly", priority: 1 },
     { loc: `${baseUrl}/blog`, changeFrequency: "weekly", priority: 0.8 },
