@@ -8,8 +8,7 @@ import { getSiteSettings } from "@/lib/site-settings";
 import ShinyText from "@/components/shiny-text";
 
 const VIDEO_SRC = "/video/kling_20260912_VIDEO_Cinematic__5034_0.mp4";
-const VIDEO_SRC_MOBILE =
-  "/video/kling_20260912_VIDEO_Cinematic__5034_0_mobile.mp4";
+const VIDEO_SRC_MOBILE = "/video/mobile.mp4";
 const LOOP_VIDEO_SRC = "/video/end.mp4";
 const LOOP_VIDEO_SRC_MOBILE = "/video/end_mobile.mp4";
 // Viewports at or below this width get the lighter mobile encodes.
@@ -56,7 +55,6 @@ export default async function Hero() {
         className="pointer-events-none absolute inset-0 z-1 h-full w-full object-cover opacity-0 transition-opacity duration-700"
         muted
         loop
-        autoPlay
         playsInline
         preload="auto"
         tabIndex={-1}
@@ -82,7 +80,7 @@ export default async function Hero() {
         aria-hidden
       />
 
-      <div className="container-x relative z-10 grid items-center gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
+      <div className="container-x relative z-10 grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
         <div>
           <div
             data-hero-badge

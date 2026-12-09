@@ -23,6 +23,9 @@ export default function HeroEffects() {
     // Crossfade to the seamless loop video after the intro/greeting ends.
     const swapToLoopVideo = () => {
       if (!loopVideo) return;
+      // Set muted as a property: React doesn't reliably emit the attribute,
+      // and mobile browsers block unmuted playback.
+      loopVideo.muted = true;
       const p = loopVideo.play();
       if (p && typeof p.catch === "function") p.catch(() => {});
       loopVideo.classList.remove("opacity-0");
@@ -237,13 +240,15 @@ export default function HeroEffects() {
     };
     video.addEventListener("loadeddata", captureWhilePlaying);
 
-    // Keep the intro video invisible until it is fully loaded and the boot
-    // loader has finished; only then start playing it.
+    // Keep the intro video invisible until it can play and the boot loader
+    // has finished; only then start playing it. Mobile browsers (iOS Safari,
+    // Android data saver) often never fire `canplaythrough` before playback
+    // starts, so `canplay` (HAVE_FUTURE_DATA) is enough to begin.
     video.style.opacity = "0";
     let bootDone =
       (window as unknown as Record<string, unknown>).__portfolioBootDone ===
       true;
-    let canPlayThrough = video.readyState >= 4;
+    let canPlayThrough = video.readyState >= 3;
     let started = false;
 
     const tryStart = () => {
@@ -269,6 +274,7 @@ export default function HeroEffects() {
       tryStart();
     };
     window.addEventListener("portfolio:boot-done", handleBootDone);
+    video.addEventListener("canplay", handleCanPlayThrough);
     video.addEventListener("canplaythrough", handleCanPlayThrough);
     tryStart();
 
@@ -287,6 +293,7 @@ export default function HeroEffects() {
     return () => {
       window.clearTimeout(fallbackTimer);
       window.removeEventListener("portfolio:boot-done", handleBootDone);
+      video.removeEventListener("canplay", handleCanPlayThrough);
       video.removeEventListener("canplaythrough", handleCanPlayThrough);
       video.removeEventListener("ended", handleVideoEnd);
       video.removeEventListener("loadeddata", captureWhilePlaying);
