@@ -20,6 +20,17 @@ export default function HeroEffects() {
     if (!root || !video) return;
     const ctx = canvas?.getContext("2d");
 
+    // Browsers ignore `media` on <source> inside <video>, so pick the mobile
+    // encodes manually before anything starts loading/playing.
+    if (window.matchMedia("(max-width: 859px)").matches) {
+      video.src = "/video/mobile.mp4";
+      video.load();
+      if (loopVideo) {
+        loopVideo.src = "/video/end_mobile.mp4";
+        loopVideo.load();
+      }
+    }
+
     // Crossfade to the seamless loop video after the intro/greeting ends.
     const swapToLoopVideo = () => {
       if (!loopVideo) return;
@@ -240,27 +251,41 @@ export default function HeroEffects() {
     };
     video.addEventListener("loadeddata", captureWhilePlaying);
 
-    // Keep the intro video invisible until it can play and the boot loader
-    // has finished; only then start playing it. Mobile browsers (iOS Safari,
-    // Android data saver) often never fire `canplaythrough` before playback
-    // starts, so `canplay` (HAVE_FUTURE_DATA) is enough to begin.
+    // Keep the intro video invisible until the boot loader has finished and
+    // frames are actually playing. play() is called as soon as boot is done,
+    // without waiting for buffering events: iOS Safari (and Android data
+    // saver) don't buffer media until play() is requested, so waiting for
+    // `canplay`/`canplaythrough` first can stall the intro on phones.
     video.style.opacity = "0";
     let bootDone =
       (window as unknown as Record<string, unknown>).__portfolioBootDone ===
       true;
-    let canPlayThrough = video.readyState >= 3;
     let started = false;
 
-    const tryStart = () => {
-      if (started || revealed || !bootDone || !canPlayThrough) return;
-      started = true;
+    const handlePlaying = () => {
       video.style.opacity = "";
+    };
+
+    // Autoplay can be refused (e.g. iOS Low Power Mode). Show the content
+    // right away, and start the loop video on the visitor's first tap, which
+    // counts as the user gesture those browsers require.
+    const handleFirstTap = () => swapToLoopVideo();
+
+    const tryStart = () => {
+      if (started || revealed || !bootDone) return;
+      started = true;
       video.muted = true;
       const play = video.play();
       if (play && typeof play.catch === "function") {
         play.catch(() => {
-          captureFrame();
+          if (revealed) return;
+          revealed = true;
+          window.clearTimeout(fallbackTimer);
+          video.style.visibility = "hidden";
           showImmediately();
+          window.addEventListener("pointerdown", handleFirstTap, {
+            once: true,
+          });
         });
       }
     };
@@ -269,13 +294,8 @@ export default function HeroEffects() {
       bootDone = true;
       tryStart();
     };
-    const handleCanPlayThrough = () => {
-      canPlayThrough = true;
-      tryStart();
-    };
     window.addEventListener("portfolio:boot-done", handleBootDone);
-    video.addEventListener("canplay", handleCanPlayThrough);
-    video.addEventListener("canplaythrough", handleCanPlayThrough);
+    video.addEventListener("playing", handlePlaying);
     tryStart();
 
     if (reduceMotion) {
@@ -293,8 +313,8 @@ export default function HeroEffects() {
     return () => {
       window.clearTimeout(fallbackTimer);
       window.removeEventListener("portfolio:boot-done", handleBootDone);
-      video.removeEventListener("canplay", handleCanPlayThrough);
-      video.removeEventListener("canplaythrough", handleCanPlayThrough);
+      window.removeEventListener("pointerdown", handleFirstTap);
+      video.removeEventListener("playing", handlePlaying);
       video.removeEventListener("ended", handleVideoEnd);
       video.removeEventListener("loadeddata", captureWhilePlaying);
       if (timeline) timeline.kill();
