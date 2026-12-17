@@ -167,7 +167,7 @@ export default async function Home() {
       {/* ── BLOG PREVIEW ─────────────────────────── */}
       <section id="blog" className="section-pad border-y border-edge bg-base">
         <div className="container-x">
-          <div className="flex items-start justify-between gap-6">
+          <div className="flex flex-col items-start justify-between md:flex-row md:gap-6">
             <div>
               <SectionHeader
                 label="tail -1 featured.log"
@@ -175,7 +175,7 @@ export default async function Home() {
                 sub="Notes from the internals — what I built, what broke, and what I'd never do again."
               />
             </div>
-            <Link href="/blog" className="btn btn-ghost mt-2 shrink-0">
+            <Link href="/blog" className="btn btn-ghost -mt-4 mb-8 shrink-0 md:mb-0 md:mt-2">
               View All Posts →
             </Link>
           </div>
