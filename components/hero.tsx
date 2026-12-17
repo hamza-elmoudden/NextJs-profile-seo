@@ -30,43 +30,49 @@ export default async function Hero() {
   return (
     <section
       id="home"
-      className="relative flex min-h-svh  flex-col justify-center overflow-hidden py-4 min-[860px]:py-6"
+      className="relative flex min-h-svh  flex-col justify-center overflow-clip py-4 min-[860px]:py-6"
     >
       <HeroEffects />
-      <canvas
-        data-hero-canvas
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-        aria-hidden
-      />
-      <video
-        data-hero-video
-        className="pointer-events-none absolute inset-0 z-1 h-full w-full object-cover"
-        muted
-        playsInline
-        preload="auto"
-        tabIndex={-1}
-        aria-hidden
-      >
-        <source src={VIDEO_SRC_MOBILE} media={MOBILE_MEDIA} type="video/mp4" />
-        <source src={VIDEO_SRC} type="video/mp4" />
-      </video>
-      <video
-        data-hero-video-loop
-        className="pointer-events-none absolute inset-0 z-1 h-full w-full object-cover opacity-0 transition-opacity duration-700"
-        muted
-        loop
-        playsInline
-        preload="auto"
-        tabIndex={-1}
-        aria-hidden
-      >
-        <source
-          src={LOOP_VIDEO_SRC_MOBILE}
-          media={MOBILE_MEDIA}
-          type="video/mp4"
-        />
-        <source src={LOOP_VIDEO_SRC} type="video/mp4" />
-      </video>
+      {/* On phones the section is taller than the screen, so the media is one
+          viewport tall and sticky: the video stays centered in view. */}
+      <div className="pointer-events-none absolute inset-0 z-1">
+        <div className="sticky top-0 h-svh w-full min-[860px]:h-full">
+          <canvas
+            data-hero-canvas
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+            aria-hidden
+          />
+          <video
+            data-hero-video
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+            muted
+            playsInline
+            preload="auto"
+            tabIndex={-1}
+            aria-hidden
+          >
+            <source src={VIDEO_SRC_MOBILE} media={MOBILE_MEDIA} type="video/mp4" />
+            <source src={VIDEO_SRC} type="video/mp4" />
+          </video>
+          <video
+            data-hero-video-loop
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-700"
+            muted
+            loop
+            playsInline
+            preload="auto"
+            tabIndex={-1}
+            aria-hidden
+          >
+            <source
+              src={LOOP_VIDEO_SRC_MOBILE}
+              media={MOBILE_MEDIA}
+              type="video/mp4"
+            />
+            <source src={LOOP_VIDEO_SRC} type="video/mp4" />
+          </video>
+        </div>
+      </div>
       <div
         className="pointer-events-none absolute inset-0 z-2 bg-ink/55"
         aria-hidden
